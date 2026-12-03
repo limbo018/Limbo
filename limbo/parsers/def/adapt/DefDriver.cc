@@ -8,6 +8,7 @@
 #include "DefDataBase.h"
 #include <limbo/parsers/def/adapt/DefDriver.h>
 #include <limbo/preprocessor/Msg.h>
+#include <cstdint>
 #include <string>
 
 namespace DefParser
@@ -2395,6 +2396,23 @@ int cls(defrCallbackType_e c, void* cl, defiUserData ud)
     return 0;
 }
 
+template <typename T>
+int clsPtr(defrCallbackType_e c, T* cl, defiUserData ud)
+{
+    return cls(c, static_cast<void*>(cl), ud);
+}
+
+template <typename T>
+int clsConstPtr(defrCallbackType_e c, const T* cl, defiUserData ud)
+{
+    return cls(c, const_cast<void*>(static_cast<const void*>(cl)), ud);
+}
+
+int clsInt(defrCallbackType_e c, int cl, defiUserData ud)
+{
+    return cls(c, reinterpret_cast<void*>(static_cast<std::intptr_t>(cl)), ud);
+}
+
 
 int dividerChar(defrCallbackType_e c, const char* h, defiUserData ud)
 {
@@ -2590,35 +2608,33 @@ bool Driver::parse_file(const std::string &filename)
             defrSetVersionStrCbk(versStr);
         defrSetCaseSensitiveCbk(casesens);
 
-        // The following calls are an example of using one function "cls"
-        // to be the callback for many DIFFERENT types of constructs.
-        // We have to cast the function type to meet the requirements
-        // of each different set function.
-        defrSetSiteCbk((defrSiteCbkFnType)cls);
-        defrSetCanplaceCbk((defrSiteCbkFnType)cls);
-        defrSetCannotOccupyCbk((defrSiteCbkFnType)cls);
-        defrSetDieAreaCbk((defrBoxCbkFnType)cls);
-        defrSetPinCapCbk((defrPinCapCbkFnType)cls);
-        defrSetPinCbk((defrPinCbkFnType)cls);
-        defrSetPinPropCbk((defrPinPropCbkFnType)cls);
-        defrSetDefaultCapCbk((defrIntegerCbkFnType)cls);
-        defrSetRowCbk((defrRowCbkFnType)cls);
-        defrSetTrackCbk((defrTrackCbkFnType)cls);
-        defrSetGcellGridCbk((defrGcellGridCbkFnType)cls);
-        defrSetViaCbk((defrViaCbkFnType)cls);
-        defrSetRegionCbk((defrRegionCbkFnType)cls);
-        defrSetGroupNameCbk((defrStringCbkFnType)cls);
-        defrSetGroupMemberCbk((defrStringCbkFnType)cls);
-        defrSetGroupCbk((defrGroupCbkFnType)cls);
-        defrSetScanchainCbk((defrScanchainCbkFnType)cls);
-        defrSetIOTimingCbk((defrIOTimingCbkFnType)cls);
-        defrSetFPCCbk((defrFPCCbkFnType)cls);
-        defrSetTimingDisableCbk((defrTimingDisableCbkFnType)cls);
-        defrSetPartitionCbk((defrPartitionCbkFnType)cls);
-        defrSetBlockageCbk((defrBlockageCbkFnType)cls);
-        defrSetSlotCbk((defrSlotCbkFnType)cls);
-        defrSetFillCbk((defrFillCbkFnType)cls);
-        defrSetStylesCbk((defrStylesCbkFnType)cls);
+        // The following calls use typed wrappers forwarding to "cls"
+        // so each setter receives its exact callback signature.
+        defrSetSiteCbk(clsPtr<defiSite>);
+        defrSetCanplaceCbk(clsPtr<defiSite>);
+        defrSetCannotOccupyCbk(clsPtr<defiSite>);
+        defrSetDieAreaCbk(clsPtr<defiBox>);
+        defrSetPinCapCbk(clsPtr<defiPinCap>);
+        defrSetPinCbk(clsPtr<defiPin>);
+        defrSetPinPropCbk(clsPtr<defiPinProp>);
+        defrSetDefaultCapCbk(clsInt);
+        defrSetRowCbk(clsPtr<defiRow>);
+        defrSetTrackCbk(clsPtr<defiTrack>);
+        defrSetGcellGridCbk(clsPtr<defiGcellGrid>);
+        defrSetViaCbk(clsPtr<defiVia>);
+        defrSetRegionCbk(clsPtr<defiRegion>);
+        defrSetGroupNameCbk(clsConstPtr<char>);
+        defrSetGroupMemberCbk(clsConstPtr<char>);
+        defrSetGroupCbk(clsPtr<defiGroup>);
+        defrSetScanchainCbk(clsPtr<defiScanchain>);
+        defrSetIOTimingCbk(clsPtr<defiIOTiming>);
+        defrSetFPCCbk(clsPtr<defiFPC>);
+        defrSetTimingDisableCbk(clsPtr<defiTimingDisable>);
+        defrSetPartitionCbk(clsPtr<defiPartition>);
+        defrSetBlockageCbk(clsPtr<defiBlockage>);
+        defrSetSlotCbk(clsPtr<defiSlot>);
+        defrSetFillCbk(clsPtr<defiFill>);
+        defrSetStylesCbk(clsPtr<defiStyles>);
 
         defrSetAssertionsEndCbk(endfunc);
         defrSetComponentEndCbk(endfunc);
